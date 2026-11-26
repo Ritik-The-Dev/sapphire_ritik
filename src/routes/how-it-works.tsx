@@ -143,8 +143,8 @@ function HowItWorks() {
           </h1>
           <p className="mt-3 max-w-3xl text-muted-foreground">
             {t(
-              "सेवासेतु नागरिक की बात को सरल, संरचित और ईमानदार मार्गदर्शन में बदलता है। यह प्रोटोटाइप नियम-आधारित डेमो का उपयोग करता है, लाइव AI या सरकारी डेटाबेस से जुड़ा नहीं है।",
-              "SevaSetu turns a citizen's words into simple, structured and honest guidance. This prototype uses a rule-based demo and is not connected to live AI or government databases.",
+              "सेवासेतु नागरिक की बात को सरल, संरचित और ईमानदार मार्गदर्शन में बदलता है। यह प्रोटोटाइप Google Gemini AI का उपयोग करता है, हर जवाब केवल नमूना कैटलॉग पर आधारित है, और यह किसी सरकारी डेटाबेस से नहीं जुड़ा है।",
+              "SevaSetu turns a citizen's words into simple, structured and honest guidance. This prototype uses Google Gemini AI, grounds every answer in the sample catalogue, and is not connected to government databases.",
             )}
           </p>
           <div className="mt-5 flex flex-wrap gap-2">
@@ -173,9 +173,9 @@ function HowItWorks() {
               <div>
                 <h3 className="flex items-center gap-2 font-bold">
                   <step.icon className="h-4 w-4 text-secondary" />
-                  {lang === "hi" ? step.hi : step.en}
+                  {t(step.hi, step.en)}
                 </h3>
-                <p className="mt-1 text-muted-foreground">{lang === "hi" ? step.dhi : step.den}</p>
+                <p className="mt-1 text-muted-foreground">{t(step.dhi, step.den)}</p>
               </div>
             </li>
           ))}
@@ -190,8 +190,8 @@ function HowItWorks() {
           </h2>
           <p className="mt-2 max-w-3xl text-muted-foreground">
             {t(
-              "योजना की गई पाइपलाइन स्पष्ट है — हर चरण का एक ही काम है। इस डेमो में नियम-आधारित इंजन उसी संरचना का अनुकरण करता है।",
-              "The intended pipeline is explicit — each stage has one job. In this demo, a rule-based engine follows the same structure.",
+              "पाइपलाइन स्पष्ट है — हर चरण का एक ही काम है। AI उत्तर और ऑफ़लाइन नियम-इंजन दोनों इसी संरचना का पालन करते हैं।",
+              "The pipeline is explicit — each stage has one job. Both the AI answer and the offline rules engine follow the same structure.",
             )}
           </p>
           <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
@@ -205,8 +205,8 @@ function HowItWorks() {
           </div>
           <p className="mt-4 rounded-xl bg-accent p-3 text-sm text-accent-foreground">
             {t(
-              "आगे लाइव बहुभाषी LLM और सत्यापित सरकारी डेटाबेस जोड़ा जा सकता है। इस डेमो में कोई लाइव AI कॉल नहीं होती।",
-              "A live multilingual LLM and verified government database can be added later. This demo makes no live AI calls.",
+              "सहायक के जवाब Google Gemini से बनते हैं और केवल स्थानीय नमूना कैटलॉग पर आधारित रहते हैं। AI उपलब्ध न होने पर नियम-इंजन उत्तर देता है — कोई सरकारी डेटाबेस नहीं जुड़ा है।",
+              "Answers are generated with Google Gemini and stay grounded in the local sample catalogue. When AI is unavailable, a rules engine answers instead — no government database is connected.",
             )}
           </p>
         </div>

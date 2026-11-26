@@ -46,8 +46,8 @@ function About() {
       "All service information is sample data and unverified. Fees, timelines and official links are only shown once verified.",
     ),
     t(
-      "सहायक एक नियम-आधारित डेमो है — यह लाइव AI या किसी सरकारी डेटाबेस से जुड़ा नहीं है और कोई आवेदन जमा नहीं करता।",
-      "The assistant is a rule-based demo — not connected to live AI or any government database, and it never submits applications.",
+      "सहायक Google Gemini AI से जवाब बनाता है और केवल नमूना कैटलॉग की जानकारी देता है; AI उपलब्ध न होने पर ऑफ़लाइन नियम-इंजन उत्तर देता है। यह किसी सरकारी डेटाबेस से नहीं जुड़ा और कोई आवेदन जमा नहीं करता।",
+      "The assistant answers with Google Gemini AI, limited to the sample catalogue, and falls back to an offline rules engine when AI is unavailable. It is not connected to any government database and never submits applications.",
     ),
     t(
       "पात्रता परिणाम प्रारंभिक हैं; अंतिम निर्णय संबंधित विभाग का होता है।",
@@ -58,7 +58,7 @@ function About() {
       "Voice features use your browser's Web Speech technology, where available.",
     ),
     t(
-      "SevaSetu अपुणि सरकार और CM हेल्पलाइन जैसे प्लेटफॉर्म का पूरक है, उनका विकल्प नहीं।",
+      "SevaSetu अपनी सरकार और CM हेल्पलाइन जैसे प्लेटफॉर्म का पूरक है, उनका विकल्प नहीं।",
       "SevaSetu complements platforms such as Apuni Sarkar and CM Helpline; it does not replace them.",
     ),
   ];
@@ -174,8 +174,8 @@ function About() {
           <h2 className="mt-3 font-bold text-primary">{t("भाषाएं", "Languages")}</h2>
           <p className="mt-1 text-sm text-muted-foreground">
             {t(
-              "हिंदी, हिंग्लिश और अंग्रेज़ी समर्थित हैं। गढ़वाली और कुमाऊँनी भविष्य की योजना हैं — गुणवत्ता सत्यापन के बाद ही जोड़ी जाएंगी।",
-              "Hindi, Hinglish and English are supported. Garhwali and Kumaoni are planned and will be added only after quality validation.",
+              "हिंदी, हिंग्लिश, अंग्रेज़ी, गढ़वाली और कुमाऊँनी समर्थित हैं। गढ़वाली/कुमाऊँनी में पूरा पेज अनुवादित है — सेवा विवरण, दस्तावेज, चरण, प्रश्न-उत्तर और AI बातचीत। स्थानीय भाषी से जांच जारी है, इसलिए कुछ शब्द बदल सकते हैं।",
+              "Hindi, Hinglish, English, Garhwali and Kumaoni are supported. In Garhwali/Kumaoni the whole page is translated — service descriptions, documents, steps, FAQ answers and AI conversation. Native-speaker review is in progress, so some wording may still change.",
             )}
           </p>
         </div>
@@ -189,8 +189,8 @@ function About() {
           </h2>
           <p className="mt-2 text-sm text-muted-foreground">
             {t(
-              "React, TypeScript, Vite, Tailwind CSS और shadcn/ui आधारित इंटरफ़ेस; नमूना सेवा कैटलॉग; नियम-आधारित सहायक इंजन; ब्राउज़र Web Speech API; और स्थानीय डिवाइस भंडारण। उत्पादन संस्करण में Supabase PostgreSQL, Row Level Security, Edge Functions और सुरक्षित बहुभाषी LLM जोड़े जा सकते हैं।",
-              "React, TypeScript, Vite, Tailwind CSS and shadcn/ui interface; sample service catalogue; rule-based assistant engine; browser Web Speech API; and local device storage. A production version can add Supabase PostgreSQL, Row Level Security, Edge Functions and a secure multilingual LLM.",
+              "React, TypeScript, Vite, Tailwind CSS और shadcn/ui आधारित इंटरफ़ेस; नमूना सेवा कैटलॉग; Google Gemini AI सहायक (ऑफ़लाइन नियम-इंजन फ़ॉलबैक सहित); नियम-आधारित पात्रता जाँच; ब्राउज़र Web Speech API; और स्थानीय डिवाइस भंडारण। उत्पादन संस्करण में Supabase PostgreSQL, Row Level Security, Edge Functions और सत्यापित डेटा जोड़ा जा सकता है।",
+              "React, TypeScript, Vite, Tailwind CSS and shadcn/ui interface; sample service catalogue; Google Gemini AI assistant with an offline rules-engine fallback; rule-based eligibility checks; browser Web Speech API; and local device storage. A production version can add Supabase PostgreSQL, Row Level Security, Edge Functions and verified service data.",
             )}
           </p>
           <p className="mt-3 text-sm text-muted-foreground">

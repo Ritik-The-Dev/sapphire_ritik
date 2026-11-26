@@ -1,8 +1,11 @@
+import { attachTranslations } from "@/lib/localize";
+
 // SAMPLE CATALOGUE — demonstration data only. Nothing here is officially verified.
 // Fees, processing times and official links are intentionally left null until verified
 // against an official Uttarakhand / Government of India source.
 
-export type Bi = { hi: string; en: string };
+/** Bilingual catalogue text. Garhwali/Kumaoni strings are attached at load time. */
+export type Bi = { hi: string; en: string; gdw?: string; kum?: string };
 export type VerificationStatus = "verified" | "demo";
 
 export type Category =
@@ -172,11 +175,11 @@ const otherDoc: DocumentReq = {
   mandatory: false,
 };
 
-const certSteps = (hi: string, en: string): Step[] => [
+const certSteps = (en: string): Step[] => [
   {
     title: { hi: "सेवा की पहचान करें", en: "Identify the service" },
     description: {
-      hi: `सुनिश्चित करें कि आपको ${hi} ही चाहिए।`,
+      hi: "सुनिश्चित करें कि आपको {service} ही चाहिए।",
       en: `Confirm that ${en} is what you need.`,
     },
   },
@@ -319,7 +322,7 @@ export const SERVICES: Service[] = [
       photoDoc,
       otherDoc,
     ],
-    steps: certSteps("आय प्रमाण पत्र", "an income certificate"),
+    steps: certSteps("an income certificate"),
     faqs: certFaq,
     ...demo,
   },
@@ -388,7 +391,7 @@ export const SERVICES: Service[] = [
       photoDoc,
       otherDoc,
     ],
-    steps: certSteps("जाति प्रमाण पत्र", "a caste certificate"),
+    steps: certSteps("a caste certificate"),
     faqs: certFaq,
     ...demo,
   },
@@ -461,7 +464,7 @@ export const SERVICES: Service[] = [
       photoDoc,
       otherDoc,
     ],
-    steps: certSteps("स्थायी निवास प्रमाण पत्र", "a domicile certificate"),
+    steps: certSteps("a domicile certificate"),
     faqs: certFaq,
     ...demo,
   },
@@ -516,7 +519,7 @@ export const SERVICES: Service[] = [
       addrDoc,
       otherDoc,
     ],
-    steps: certSteps("जन्म प्रमाण पत्र", "a birth certificate"),
+    steps: certSteps("a birth certificate"),
     faqs: certFaq,
     ...demo,
   },
@@ -597,7 +600,7 @@ export const SERVICES: Service[] = [
       bankDoc,
       otherDoc,
     ],
-    steps: certSteps("यह योजना", "this scheme"),
+    steps: certSteps("this scheme"),
     faqs: certFaq,
     ...demo,
   },
@@ -657,7 +660,7 @@ export const SERVICES: Service[] = [
       },
       otherDoc,
     ],
-    steps: certSteps("यह सहायता", "this support"),
+    steps: certSteps("this support"),
     faqs: certFaq,
     ...demo,
   },
@@ -749,7 +752,7 @@ export const SERVICES: Service[] = [
       bankDoc,
       otherDoc,
     ],
-    steps: certSteps("छात्रवृत्ति", "the scholarship"),
+    steps: certSteps("the scholarship"),
     faqs: certFaq,
     ...demo,
   },
@@ -820,7 +823,7 @@ export const SERVICES: Service[] = [
       photoDoc,
       otherDoc,
     ],
-    steps: certSteps("पेंशन", "the pension"),
+    steps: certSteps("the pension"),
     faqs: certFaq,
     ...demo,
   },
@@ -879,7 +882,7 @@ export const SERVICES: Service[] = [
       },
       otherDoc,
     ],
-    steps: certSteps("स्वास्थ्य कार्ड", "the health card"),
+    steps: certSteps("the health card"),
     faqs: certFaq,
     ...demo,
   },
@@ -927,7 +930,7 @@ export const SERVICES: Service[] = [
       photoDoc,
       otherDoc,
     ],
-    steps: certSteps("राशन कार्ड", "a ration card"),
+    steps: certSteps("a ration card"),
     faqs: certFaq,
     ...demo,
   },
@@ -975,7 +978,7 @@ export const SERVICES: Service[] = [
       photoDoc,
       otherDoc,
     ],
-    steps: certSteps("पंजीकरण", "the registration"),
+    steps: certSteps("the registration"),
     faqs: certFaq,
     ...demo,
   },
@@ -1045,11 +1048,14 @@ export const SERVICES: Service[] = [
       bankDoc,
       otherDoc,
     ],
-    steps: certSteps("मातृत्व सहायता", "maternity support"),
+    steps: certSteps("maternity support"),
     faqs: certFaq,
     ...demo,
   },
 ];
+
+// Attach Garhwali/Kumaoni strings (Hindi fallback) to every bilingual value.
+attachTranslations({ SERVICES, DEPARTMENTS, CATEGORIES });
 
 export const getService = (id: string) => SERVICES.find((s) => s.id === id);
 export const getDept = (id: string) => DEPARTMENTS.find((d) => d.id === id);
@@ -1064,6 +1070,8 @@ export function searchServices(query: string): Service[] {
     const hay = [
       s.name.hi,
       s.name.en,
+      s.name.gdw ?? "",
+      s.name.kum ?? "",
       s.description.hi,
       s.description.en,
       getDept(s.department)?.name.en ?? "",

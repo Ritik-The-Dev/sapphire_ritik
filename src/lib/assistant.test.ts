@@ -201,12 +201,31 @@ describe("service follow-up answers", () => {
   it("keeps the service context across a follow-up chain", () => {
     const first = respond("मुझे आय प्रमाण पत्र चाहिए", { topic: null }, ui);
     expect(first.service_id).toBe("income-certificate");
-    const next = respond(
-      "कहाँ जाना है?",
-      { topic: first.topic, serviceId: first.service_id },
-      ui,
-    );
+    const next = respond("कहाँ जाना है?", { topic: first.topic, serviceId: first.service_id }, ui);
     expect(next.intent).toBe("answer_office");
     expect(next.response_text).not.toMatch(/https?:\/\//);
+  });
+});
+
+describe("Garhwali/Kumaoni offline replies", () => {
+  const ask = (uiLang: "gdw" | "kum", forcedIntent: string) =>
+    respond("", { topic: null }, { uiLang, replyOverride: uiLang, forcedIntent });
+
+  it("answers a documents question in Garhwali, including document names", () => {
+    const r = ask("gdw", "service:income-certificate#documents");
+    expect(r.response_text).toContain("कागज चाहिंद");
+    expect(r.response_text).toContain("पहचान कागज");
+    expect(r.response_text).not.toContain("के लिए ये दस्तावेज चाहिए");
+  });
+
+  it("answers an eligibility question in Kumaoni", () => {
+    const r = ask("kum", "service:income-certificate#eligibility");
+    expect(r.response_text).toContain("आम शर्त");
+    expect(r.response_text).not.toContain("के लिए सामान्य शर्तें");
+  });
+
+  it('translates the "not in our catalogue" sentence', () => {
+    const r = ask("kum", "absent:0");
+    expect(r.response_text).toContain("नमूना सूची में नि छ");
   });
 });

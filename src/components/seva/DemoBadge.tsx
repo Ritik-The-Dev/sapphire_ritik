@@ -1,4 +1,6 @@
 import { FlaskConical, ShieldCheck } from "lucide-react";
+import { useEffect, useState } from "react";
+import { loadAiStatus } from "@/lib/ai-client";
 import { usePrefs } from "@/lib/prefs";
 import { cn } from "@/lib/utils";
 
@@ -11,7 +13,7 @@ export function DemoBadge({ className }: { className?: string }) {
         className,
       )}
     >
-      <FlaskConical className="h-3.5 w-3.5" aria-hidden="true" /> {t("डेमो मोड", "DEMO MODE")}
+      <FlaskConical className="h-3.5 w-3.5" aria-hidden="true" /> {t("नमूना डेटा", "SAMPLE DATA")}
     </span>
   );
 }
@@ -34,17 +36,29 @@ export function VerificationBadge({ status }: { status: "verified" | "demo" }) {
 
 export function DemoNotice() {
   const { t } = usePrefs();
+  const [ai, setAi] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    loadAiStatus().then((s) => {
+      if (alive) setAi(s.ai);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
   return (
-    <div
-      role="note"
-      className="no-print border-b border-saffron/40 bg-accent text-accent-foreground"
-    >
-      <p className="mx-auto max-w-7xl px-4 py-1.5 text-center text-xs sm:text-sm">
-        <strong>{t("डेमो मोड:", "Demo mode:")}</strong>{" "}
-        {t(
-          "सेवा जानकारी नमूना है और सहायक नियम-आधारित डेमो है (लाइव AI या सरकारी सिस्टम से जुड़ा नहीं)। आधिकारिक जानकारी संबंधित विभाग से पुष्टि करें।",
-          "Service information is sample data and the assistant is a rule-based demo (not live AI or connected to government systems). Confirm details with the official department.",
-        )}
+    <div role="note" className="no-print border-b bg-muted/70 text-muted-foreground">
+      <p className="mx-auto flex max-w-7xl flex-wrap items-center justify-center gap-x-1.5 px-4 py-1 text-center text-[11px] sm:text-xs">
+        <strong className="text-foreground">{t("प्रोटोटाइप:", "Prototype:")}</strong>
+        {ai
+          ? t(
+              "सेवा जानकारी नमूना डेटा है, सरकारी रूप से सत्यापित नहीं। जवाब Google Gemini AI से बनते हैं। आधिकारिक पुष्टि विभाग से करें।",
+              "Service information is sample data, not officially verified. Answers are generated with Google Gemini AI. Confirm details with the department.",
+            )
+          : t(
+              "सेवा जानकारी नमूना डेटा है, सरकारी रूप से सत्यापित नहीं। जवाब ऑफ़लाइन नियम-इंजन से बनते हैं। आधिकारिक पुष्टि विभाग से करें।",
+              "Service information is sample data, not officially verified. Answers come from the offline rules engine. Confirm details with the department.",
+            )}
       </p>
     </div>
   );

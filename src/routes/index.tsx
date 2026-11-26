@@ -149,7 +149,7 @@ function Index() {
       icon: Languages,
       hi: "हिंदी-प्रथम",
       en: "Hindi-first",
-      dhi: "हिंदी, हिंग्लिश या अंग्रेज़ी में पूछें।",
+      dhi: "हिंदी, हिंग्लिश, अंग्रेज़ी, गढ़वाली या कुमाऊँनी में पूछें।",
       den: "Ask in Hindi, Hinglish or English.",
     },
     {
@@ -230,10 +230,10 @@ function Index() {
               className="mt-4 text-4xl font-extrabold leading-tight tracking-tight text-primary sm:text-5xl"
               lang="hi"
             >
-              सरकारी सेवाएं, अब आपकी भाषा में।
+              {t("सरकारी सेवाएं, अब आपकी भाषा में।", "Government services, now in your language.")}
             </h1>
             <p className="mt-2 text-xl font-semibold text-secondary">
-              Government Services, Without the Confusion.
+              {t("सरकारी सेवाएं, बिना उलझन के।", "Government Services, Without the Confusion.")}
             </p>
             <p className="mt-4 max-w-xl text-muted-foreground">
               {t(
@@ -266,7 +266,10 @@ function Index() {
                 id="hero-q"
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
-                placeholder="आपको किस सरकारी सेवा की जानकारी चाहिए?"
+                placeholder={t(
+                  "आपको किस सरकारी सेवा की जानकारी चाहिए?",
+                  "Which government service do you need help with?",
+                )}
                 className="h-12 min-w-0 flex-1 bg-transparent px-2 text-base outline-none"
               />
               <Button
@@ -289,7 +292,7 @@ function Index() {
                   onClick={() => go(e)}
                   className="rounded-full border bg-card px-3 py-1.5 text-sm hover:border-secondary"
                 >
-                  {e}
+                  {t(e, e)}
                 </button>
               ))}
             </div>
@@ -308,7 +311,9 @@ function Index() {
             <dl className="mt-8 flex flex-wrap gap-x-8 gap-y-3 text-sm">
               <div>
                 <dt className="text-muted-foreground">{t("इनपुट भाषाएं", "Input languages")}</dt>
-                <dd className="font-bold text-primary">हिन्दी · Hinglish · English</dd>
+                <dd className="font-bold text-primary">
+                  हिन्दी · Hinglish · English · गढ़वाली · कुमाऊँनी
+                </dd>
               </div>
               <div>
                 <dt className="text-muted-foreground">{t("कवरेज", "Coverage")}</dt>
@@ -328,42 +333,60 @@ function Index() {
             aria-hidden="true"
           >
             <div className="mb-4 flex items-center justify-between">
-              <span className="font-bold text-primary">SevaSetu सहायक</span>
+              <span className="font-bold text-primary">
+                {t("SevaSetu सहायक", "SevaSetu assistant")}
+              </span>
               <DemoBadge />
             </div>
             <div className="space-y-3 text-sm">
               <div className="ml-auto w-fit rounded-2xl rounded-br-sm bg-primary px-4 py-2 text-primary-foreground">
-                मुझे एक सर्टिफिकेट चाहिए।
+                {t("मुझे एक सर्टिफिकेट चाहिए।", "I need a certificate.")}
               </div>
               <div className="w-fit max-w-[85%] rounded-2xl rounded-bl-sm bg-muted px-4 py-2">
-                बिल्कुल! आपको यह सर्टिफिकेट किस काम के लिए चाहिए?
+                {t(
+                  "बिल्कुल! आपको यह सर्टिफिकेट किस काम के लिए चाहिए?",
+                  "Sure! What do you need this certificate for?",
+                )}
               </div>
               <div className="flex flex-wrap gap-1.5">
-                {["आय प्रमाण पत्र", "जाति प्रमाण पत्र", "निवास प्रमाण पत्र"].map((x) => (
+                {(
+                  [
+                    ["आय प्रमाण पत्र", "Income Certificate"],
+                    ["जाति प्रमाण पत्र", "Caste Certificate"],
+                    ["निवास प्रमाण पत्र", "Domicile Certificate"],
+                  ] as const
+                ).map(([hi, en]) => (
                   <span
-                    key={x}
+                    key={hi}
                     className="rounded-full border border-secondary/50 px-2.5 py-1 text-xs text-secondary"
                   >
-                    {x}
+                    {t(hi, en)}
                   </span>
                 ))}
               </div>
               <div className="ml-auto w-fit rounded-2xl rounded-br-sm bg-primary px-4 py-2 text-primary-foreground">
-                मेरे पिताजी किसान हैं।
+                {t("मेरे पिताजी किसान हैं।", "My father is a farmer.")}
               </div>
               <div className="w-fit max-w-[85%] rounded-2xl rounded-bl-sm bg-muted px-4 py-2">
-                समझ गया — ये सेवाएं उपयोगी हो सकती हैं…
+                {t("समझ गया — ये सेवाएं उपयोगी हो सकती हैं…", "Got it — these services may help…")}
               </div>
               <div className="rounded-xl border bg-background p-3">
-                <p className="font-semibold text-primary">आय प्रमाण पत्र</p>
-                <p className="mt-0.5 text-xs text-muted-foreground">राजस्व विभाग · नमूना जानकारी</p>
+                <p className="font-semibold text-primary">
+                  {t("आय प्रमाण पत्र", "Income Certificate")}
+                </p>
+                <p className="mt-0.5 text-xs text-muted-foreground">
+                  {t("राजस्व विभाग · नमूना जानकारी", "Revenue Department · sample data")}
+                </p>
                 <p className="mt-2 text-xs font-semibold text-secondary">
-                  विवरण, पात्रता और दस्तावेज →
+                  {t("विवरण, पात्रता और दस्तावेज →", "Details, eligibility and documents →")}
                 </p>
               </div>
             </div>
             <div className="mt-4 rounded-xl bg-navy-soft px-3 py-2 text-[11px] text-muted-foreground">
-              भाषा: हिन्दी · इरादा: प्रमाण पत्र · स्रोत: नमूना कैटलॉग
+              {t(
+                "भाषा: हिन्दी · इरादा: प्रमाण पत्र · स्रोत: नमूना कैटलॉग",
+                "Language: Hindi · Intent: certificate · Source: sample catalogue",
+              )}
             </div>
           </div>
         </div>
@@ -410,10 +433,8 @@ function Index() {
                   </span>
                   <span className="text-xs font-bold text-muted-foreground">0{i + 1}</span>
                 </div>
-                <h3 className="mt-4 font-bold text-primary">{lang === "hi" ? h.hi : h.en}</h3>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  {lang === "hi" ? h.dhi : h.den}
-                </p>
+                <h3 className="mt-4 font-bold text-primary">{t(h.hi, h.en)}</h3>
+                <p className="mt-1 text-sm text-muted-foreground">{t(h.dhi, h.den)}</p>
               </li>
             ))}
           </ol>
@@ -532,8 +553,8 @@ function Index() {
           </div>
           <p className="mt-4 text-[11px] text-muted-foreground">
             {t(
-              "यह उदाहरण नियम-आधारित डेमो का है, लाइव AI का नहीं।",
-              "This example comes from the rule-based demo, not live AI.",
+              "यह उदाहरण कैटलॉग-आधारित AI सहायक के जवाब के ढाँचे का है।",
+              "This example shows the shape of a catalogue-grounded AI answer.",
             )}
           </p>
         </div>
@@ -619,8 +640,8 @@ function Index() {
               <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-navy-soft text-primary">
                 <g.icon className="h-5 w-5" />
               </span>
-              <h3 className="mt-4 font-bold text-primary">{lang === "hi" ? g.hi : g.en}</h3>
-              <p className="mt-1 text-sm text-muted-foreground">{lang === "hi" ? g.dhi : g.den}</p>
+              <h3 className="mt-4 font-bold text-primary">{t(g.hi, g.en)}</h3>
+              <p className="mt-1 text-sm text-muted-foreground">{t(g.dhi, g.den)}</p>
               <span className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-secondary">
                 {t("देखें", "Explore")}{" "}
                 <ArrowRight className="h-4 w-4 transition group-hover:translate-x-0.5" />
@@ -642,10 +663,8 @@ function Index() {
             {features.map((f) => (
               <div key={f.en} className="rounded-2xl border p-5">
                 <f.icon className="h-6 w-6 text-secondary" />
-                <h3 className="mt-3 font-bold">{lang === "hi" ? f.hi : f.en}</h3>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  {lang === "hi" ? f.dhi : f.den}
-                </p>
+                <h3 className="mt-3 font-bold">{t(f.hi, f.en)}</h3>
+                <p className="mt-1 text-sm text-muted-foreground">{t(f.dhi, f.den)}</p>
               </div>
             ))}
           </div>

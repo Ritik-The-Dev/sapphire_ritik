@@ -10,6 +10,7 @@ import {
   type Category,
 } from "@/data/services";
 import { usePrefs } from "@/lib/prefs";
+import { pickBi } from "@/lib/localize";
 import { KEYS, useStored } from "@/lib/storage";
 import { ServiceCard } from "@/components/seva/ServiceCard";
 import { Button } from "@/components/ui/button";
@@ -72,7 +73,8 @@ function ServiceList() {
     let r = searchServices(q).filter(
       (s) => (cat === "all" || s.category === cat) && (dept === "all" || s.department === dept),
     );
-    if (sort === "name") r = [...r].sort((a, b) => a.name[lang].localeCompare(b.name[lang]));
+    if (sort === "name")
+      r = [...r].sort((a, b) => pickBi(a.name, lang).localeCompare(pickBi(b.name, lang)));
     if (sort === "popular") {
       r = [...r].sort((a, b) => Number(Boolean(b.popular)) - Number(Boolean(a.popular)));
     }

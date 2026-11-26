@@ -62,6 +62,7 @@ export const KEYS = {
   saved: "sevasetu.saved",
   checklist: (id: string) => `sevasetu.checklist.${id}`,
   guide: (id: string) => `sevasetu.guide.${id}`,
+  eligibility: (id: string) => `sevasetu.eligibility.${id}`,
   conversations: "sevasetu.conversations",
 };
 

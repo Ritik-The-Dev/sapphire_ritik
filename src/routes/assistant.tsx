@@ -10,6 +10,7 @@ import {
   Plus,
   RotateCcw,
   Send,
+  Sparkles,
   Square,
   Trash2,
   Volume2,
@@ -17,8 +18,17 @@ import {
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { getService } from "@/data/services";
-import { respond, type AssistantResponse, type ReplyLang } from "@/lib/assistant";
+import {
+  containsSensitive,
+  respond,
+  sanitizeIntent,
+  type AssistantResponse,
+  type ReplyLang,
+} from "@/lib/assistant";
+import { askAssistant } from "@/lib/ai.functions";
+import { loadAiStatus, type AiStatusLite } from "@/lib/ai-client";
 import { usePrefs } from "@/lib/prefs";
+import { pickBi } from "@/lib/localize";
 import { isSynthesisSupported, pauseSpeech, resumeSpeech, speak, stopSpeech } from "@/lib/speech";
 import { KEYS, readStored, useStored } from "@/lib/storage";
 import { DemoBadge } from "@/components/seva/DemoBadge";
@@ -31,6 +41,8 @@ type Msg = {
   text: string;
   at: number;
   data?: AssistantResponse;
+  engine?: "gemini" | "lovable" | "rules";
+  model?: string;
 };
 type Convo = {
   id: string;
@@ -54,12 +66,13 @@ export const Route = createFileRoute("/assistant")({
   },
   head: () => ({
     meta: [
-      { title: "AI Assistant (demo) — SevaSetu Uttarakhand" },
+      { title: "AI Assistant — SevaSetu Uttarakhand" },
       {
         name: "description",
-        content: "Hindi-first, voice-enabled assistant demo for finding government services.",
+        content:
+          "Hindi-first, voice-enabled AI assistant for finding government services in Uttarakhand.",
       },
-      { property: "og:title", content: "SevaSetu Assistant (demo)" },
+      { property: "og:title", content: "SevaSetu AI Assistant" },
       {
         property: "og:description",
         content: "Ask by voice or text in Hindi, Hinglish or English.",
@@ -80,10 +93,12 @@ const SUGGESTIONS = [
   "I need help for my farm",
 ];
 
-const LANG_LABEL: Record<string, { hi: string; en: string }> = {
+const LANG_LABEL: Record<string, { hi: string; en: string; gdw?: string; kum?: string }> = {
   hi: { hi: "हिन्दी", en: "Hindi" },
   hinglish: { hi: "हिंग्लिश", en: "Hinglish" },
   en: { hi: "अंग्रेज़ी", en: "English" },
+  gdw: { hi: "गढ़वाली", en: "Garhwali" },
+  kum: { hi: "कुमाऊँनी", en: "Kumaoni" },
 };
 
 function Assistant() {
@@ -97,6 +112,7 @@ function Assistant() {
   const [speaking, setSpeaking] = useState<{ id: string; paused: boolean } | null>(null);
   const [failed, setFailed] = useState<Failed | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [ai, setAi] = useState<AiStatusLite | null>(null);
   const [synthesis, setSynthesis] = useState(false);
   const [voiceLangs, setVoiceLangs] = useState<string[]>([]);
   const listRef = useRef<HTMLDivElement>(null);
@@ -116,6 +132,16 @@ function Assistant() {
     },
     [],
   );
+
+  useEffect(() => {
+    let alive = true;
+    loadAiStatus().then((s) => {
+      if (alive) setAi(s);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   useEffect(() => {
     setSynthesis(isSynthesisSupported());
@@ -144,46 +170,76 @@ function Assistant() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  function runAssistant(convo: Convo, text: string, forcedIntent?: string) {
+  async function runAssistant(convo: Convo, text: string, forcedIntent?: string) {
     setTyping(true);
     setFailed(null);
-    window.setTimeout(() => {
+    const ctx = { topic: convo.topic, serviceId: convo.serviceId ?? null };
+    let data: AssistantResponse | null = null;
+    let engine: Msg["engine"] = "rules";
+    let model: string | undefined;
+
+    if (ai?.ai && !containsSensitive(text)) {
+      const prior =
+        convo.messages[convo.messages.length - 1]?.role === "user"
+          ? convo.messages.slice(0, -1)
+          : convo.messages;
       try {
-        const data = respond(
-          text,
-          { topic: convo.topic, serviceId: convo.serviceId ?? null },
-          {
+        const result = await askAssistant({
+          data: {
+            message: text,
+            history: prior.slice(-8).map((m) => ({ role: m.role, text: m.text })),
+            topic: convo.topic,
+            serviceId: convo.serviceId ?? null,
             uiLang: lang,
-            forcedIntent,
-            replyOverride: reply === "auto" ? undefined : reply,
+            replyLang: reply,
           },
-        );
-        const msg: Msg = {
-          id: uid(),
-          role: "assistant",
-          text: data.response_text,
-          at: Date.now(),
-          data,
-        };
-        setConvos((cs) =>
-          cs.map((c) =>
-            c.id === convo.id
-              ? {
-                  ...c,
-                  topic: data.topic ?? c.topic,
-                  serviceId: data.service_id ?? c.serviceId ?? null,
-                  messages: [...c.messages, msg],
-                }
-              : c,
-          ),
-        );
+        });
+        if (result.ok) {
+          data = result.data;
+          engine = result.engine;
+          model = result.model;
+        }
       } catch (error) {
-        console.error(error);
-        setFailed({ convoId: convo.id, text, forcedIntent });
-      } finally {
-        setTyping(false);
+        console.warn("[sevasetu-ai] falling back to the offline engine", error);
       }
-    }, 650);
+    }
+
+    try {
+      if (!data) {
+        data = respond(text, ctx, {
+          uiLang: lang,
+          forcedIntent: sanitizeIntent(forcedIntent),
+          replyOverride: reply === "auto" ? undefined : reply,
+        });
+      }
+      const answer = data;
+      const msg: Msg = {
+        id: uid(),
+        role: "assistant",
+        text: answer.response_text,
+        at: Date.now(),
+        data: answer,
+        engine,
+        ...(model ? { model } : {}),
+      };
+      setConvos((cs) =>
+        cs.map((c) =>
+          c.id === convo.id
+            ? {
+                ...c,
+                topic: answer.topic ?? c.topic,
+                serviceId: answer.service_id ?? c.serviceId ?? null,
+                messages: [...c.messages, msg],
+              }
+            : c,
+        ),
+      );
+    } catch (error) {
+      console.error(error);
+      setFailed({ convoId: convo.id, text, ...(forcedIntent ? { forcedIntent } : {}) });
+    } finally {
+      setTyping(false);
+    }
   }
 
   function send(text: string, forcedIntent?: string) {
@@ -236,7 +292,8 @@ function Assistant() {
   }
 
   function doSpeak(m: Msg) {
-    const ok = speak(m.text, m.data?.reply_language ?? "hi", () => setSpeaking(null));
+    const spoken = m.data?.reply_language === "en" ? "en" : "hi";
+    const ok = speak(m.text, spoken, () => setSpeaking(null));
     if (ok) setSpeaking({ id: m.id, paused: false });
   }
 
@@ -289,10 +346,15 @@ function Assistant() {
         </Button>
         {historyList(() => {})}
         <p className="mt-3 rounded-lg bg-muted p-2 text-[11px] text-muted-foreground">
-          {t(
-            "यह नियम-आधारित डेमो है। लाइव AI या सरकारी सिस्टम से कोई कनेक्शन नहीं।",
-            "This is a rule-based demo. There is no live AI or government-system connection.",
-          )}
+          {ai?.ai
+            ? t(
+                "जवाब Google Gemini AI से बनते हैं। सेवा जानकारी नमूना है और कोई सरकारी सिस्टम नहीं जुड़ा है।",
+                "Answers are generated with Google Gemini AI. Service data is sample data and no government system is connected.",
+              )
+            : t(
+                "जवाब ऑफ़लाइन नियम-इंजन से बनते हैं। कोई सरकारी सिस्टम नहीं जुड़ा है।",
+                "Answers come from the offline rules engine. No government system is connected.",
+              )}
         </p>
       </aside>
 
@@ -322,8 +384,16 @@ function Assistant() {
             <h1 className="font-bold text-primary">{t("SevaSetu सहायक", "SevaSetu Assistant")}</h1>
             <DemoBadge />
           </div>
-          <span className="hidden text-xs text-muted-foreground lg:inline">
-            {t("नियम-आधारित डेमो, लाइव AI नहीं", "Rule-based demo, not live AI")}
+          <span className="hidden items-center gap-1 text-xs text-muted-foreground lg:inline-flex">
+            {ai?.ai ? (
+              <>
+                <Sparkles className="h-3.5 w-3.5 text-secondary" aria-hidden="true" />
+                {t("Gemini AI सक्रिय", "Gemini AI active")}
+                {ai.model ? <span className="opacity-70">· {ai.model}</span> : null}
+              </>
+            ) : (
+              t("ऑफ़लाइन नियम-इंजन", "Offline rules engine")
+            )}
           </span>
 
           <label className="ml-auto flex items-center gap-1 text-sm">
@@ -334,8 +404,10 @@ function Assistant() {
               className="rounded-md border bg-card px-2 py-1"
             >
               <option value="auto">{t("स्वतः", "Auto")}</option>
-              <option value="hi">हिन्दी</option>
+              <option value="hi">{t("हिन्दी", "Hindi")}</option>
               <option value="en">English</option>
+              <option value="gdw">{t("गढ़वाली", "Garhwali")}</option>
+              <option value="kum">{t("कुमाऊँनी", "Kumaoni")}</option>
             </select>
           </label>
           {active && (
@@ -360,7 +432,11 @@ function Assistant() {
           )}
         </div>
 
-        <div ref={listRef} className="flex-1 space-y-4 overflow-y-auto px-4 py-6" aria-live="polite">
+        <div
+          ref={listRef}
+          className="flex-1 space-y-4 overflow-y-auto px-4 py-6"
+          aria-live="polite"
+        >
           {!active && (
             <div className="mx-auto max-w-xl text-center">
               <p className="text-2xl font-bold text-primary">
@@ -382,7 +458,7 @@ function Assistant() {
                     onClick={() => send(s)}
                     className="rounded-full border bg-card px-3 py-1.5 text-sm hover:border-secondary"
                   >
-                    {s}
+                    {t(s, s)}
                   </button>
                 ))}
               </div>
@@ -391,6 +467,17 @@ function Assistant() {
                   "🔒 आधार नंबर, OTP, पासवर्ड या बैंक विवरण कभी साझा न करें।",
                   "🔒 Never share Aadhaar numbers, OTPs, passwords or bank details.",
                 )}
+              </p>
+              <p className="mt-1 text-[11px] text-muted-foreground">
+                {ai?.ai
+                  ? t(
+                      "जवाब बनाने के लिए आपके संदेश Google Gemini को भेजे जाते हैं।",
+                      "Your messages are sent to Google Gemini to generate answers.",
+                    )
+                  : t(
+                      "इंटरनेट या AI सेटअप न होने पर भी सहायक ऑफ़लाइन काम करता है।",
+                      "The assistant keeps working offline when AI is not configured.",
+                    )}
               </p>
             </div>
           )}
@@ -412,9 +499,14 @@ function Assistant() {
                 {m.data && (
                   <p className="mt-1 text-[11px] text-muted-foreground">
                     {t("पहचानी भाषा", "Detected")}:{" "}
-                    {LANG_LABEL[m.data.detected_language]?.[lang] ?? m.data.detected_language} ·{" "}
-                    {t("विश्वास", "confidence")}: {Math.round(m.data.confidence * 100)}% ·{" "}
-                    {new Date(m.at).toLocaleTimeString()} · {t("डेमो उत्तर", "simulated response")}
+                    {LANG_LABEL[m.data.detected_language]
+                      ? pickBi(LANG_LABEL[m.data.detected_language]!, lang)
+                      : m.data.detected_language}{" "}
+                    · {t("विश्वास", "confidence")}: {Math.round(m.data.confidence * 100)}% ·{" "}
+                    {new Date(m.at).toLocaleTimeString()} ·{" "}
+                    {m.engine === "gemini" || m.engine === "lovable"
+                      ? t("Gemini AI उत्तर", "Gemini AI")
+                      : t("ऑफ़लाइन नियम उत्तर", "offline rules")}
                   </p>
                 )}
 
@@ -430,7 +522,7 @@ function Assistant() {
                               <ServiceIcon name={s.icon} className="h-4 w-4" />
                             </span>
                             <div className="min-w-0">
-                              <p className="font-semibold">{s.name[lang]}</p>
+                              <p className="font-semibold">{pickBi(s.name, lang)}</p>
                               <p className="text-[11px] text-accent-foreground">
                                 {t("नमूना जानकारी", "Sample data")}
                               </p>
@@ -641,7 +733,10 @@ function Assistant() {
                   send(input);
                 }
               }}
-              placeholder="आपको किस सरकारी सेवा की जानकारी चाहिए?"
+              placeholder={t(
+                "आपको किस सरकारी सेवा की जानकारी चाहिए?",
+                "Which government service do you need help with?",
+              )}
               className="min-h-12 flex-1 resize-none rounded-2xl border bg-card px-4 py-3 text-lg outline-none"
             />
             <Button

@@ -13,6 +13,7 @@ import { useEffect, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { PrefsProvider } from "@/lib/prefs";
+import { tl } from "@/lib/localize";
 import { SiteHeader } from "@/components/seva/SiteHeader";
 import { SiteFooter } from "@/components/seva/SiteFooter";
 import { DemoNotice } from "@/components/seva/DemoBadge";
@@ -22,28 +23,27 @@ function NotFoundComponent() {
     <div className="flex min-h-[70vh] items-center justify-center bg-background px-4 py-16">
       <div className="max-w-md text-center">
         <h1 className="text-7xl font-bold text-foreground">404</h1>
-        <h2 className="mt-4 text-xl font-semibold text-foreground" lang="hi">
-          यह पृष्ठ नहीं मिला
+        <h2 className="mt-4 text-xl font-semibold text-foreground">
+          {tl("यह पृष्ठ नहीं मिला", "Page not found")}
         </h2>
-        <p className="mt-1 text-sm font-medium text-muted-foreground">Page not found</p>
         <p className="mt-3 text-sm text-muted-foreground">
-          जिस पृष्ठ को आप खोज रहे हैं वह मौजूद नहीं है या हटा दिया गया है।
-        </p>
-        <p className="mt-1 text-sm text-muted-foreground">
-          The page you're looking for doesn't exist or has been moved.
+          {tl(
+            "जिस पृष्ठ को आप खोज रहे हैं वह मौजूद नहीं है या हटा दिया गया है।",
+            "The page you're looking for doesn't exist or has been moved.",
+          )}
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           <Link
             to="/"
             className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
           >
-            मुख्य पृष्ठ / Go home
+            {tl("मुख्य पृष्ठ", "Go home")}
           </Link>
           <Link
             to="/services"
             className="inline-flex items-center justify-center rounded-md border border-input bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"
           >
-            सेवाएं देखें / Services
+            {tl("सेवाएं देखें", "Services")}
           </Link>
         </div>
       </div>
@@ -61,15 +61,14 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
   return (
     <div className="flex min-h-[70vh] items-center justify-center bg-background px-4 py-16">
       <div className="max-w-md text-center">
-        <h1 className="text-xl font-semibold tracking-tight text-foreground" lang="hi">
-          यह पृष्ठ लोड नहीं हो सका
+        <h1 className="text-xl font-semibold tracking-tight text-foreground">
+          {tl("यह पृष्ठ लोड नहीं हो सका", "This page didn't load")}
         </h1>
-        <p className="mt-1 text-sm font-medium text-muted-foreground">This page didn't load</p>
         <p className="mt-3 text-sm text-muted-foreground">
-          कुछ गड़बड़ हुई। फिर कोशिश करें या मुख्य पृष्ठ पर जाएं।
-        </p>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Something went wrong on our end. Try again or head back home.
+          {tl(
+            "कुछ गड़बड़ हुई। फिर कोशिश करें या मुख्य पृष्ठ पर जाएं।",
+            "Something went wrong on our end. Try again or head back home.",
+          )}
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           <button
@@ -79,13 +78,13 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
             }}
             className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
           >
-            फिर कोशिश करें / Try again
+            {tl("फिर कोशिश करें", "Try again")}
           </button>
           <a
             href="/"
             className="inline-flex items-center justify-center rounded-md border border-input bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"
           >
-            मुख्य पृष्ठ / Go home
+            {tl("मुख्य पृष्ठ", "Go home")}
           </a>
         </div>
       </div>

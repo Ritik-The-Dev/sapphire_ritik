@@ -12,13 +12,41 @@ import {
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { getService } from "@/data/services";
-import { readinessPercent } from "@/lib/eligibility";
+import { evaluateEligibility, readinessPercent, type Outcome } from "@/lib/eligibility";
 import { usePrefs } from "@/lib/prefs";
+import { fill, pickBi } from "@/lib/localize";
 import { clearStoredData, KEYS, readStored, useStored } from "@/lib/storage";
 import { ServiceCard } from "@/components/seva/ServiceCard";
 import { A11yPanel, LangToggle } from "@/components/seva/A11yMenu";
+import { ListenButton } from "@/components/seva/ListenButton";
 
-type ChecklistRow = { id: string; pct: number; have: number; total: number };
+type ChecklistRow = {
+  id: string;
+  pct: number;
+  have: number;
+  total: number;
+  guideDone: number;
+  guideTotal: number;
+};
+type CheckRow = { id: string; outcome: Outcome; answered: number; total: number; at: number };
+
+const OUTCOME_LABEL: Record<Outcome, { hi: string; en: string; cls: string }> = {
+  eligible: {
+    hi: "प्रारंभिक रूप से पात्र",
+    en: "Appears eligible",
+    cls: "bg-success/10 text-success",
+  },
+  "more-info": {
+    hi: "और जानकारी चाहिए",
+    en: "More information needed",
+    cls: "bg-accent text-accent-foreground",
+  },
+  ineligible: {
+    hi: "शर्तें पूरी नहीं",
+    en: "Conditions not met",
+    cls: "bg-destructive/10 text-destructive",
+  },
+};
 
 export const Route = createFileRoute("/dashboard")({
   head: () => ({
@@ -43,6 +71,7 @@ function Dashboard() {
   const [saved] = useStored<string[]>(KEYS.saved, []);
   const [convos] = useStored<{ id: string; title: string }[]>(KEYS.conversations, []);
   const [checklists, setChecklists] = useState<ChecklistRow[]>([]);
+  const [checks, setChecks] = useState<CheckRow[]>([]);
 
   useEffect(() => {
     const ids = new Set(saved);
@@ -55,16 +84,40 @@ function Dashboard() {
       const s = getService(id);
       if (!s) return [];
       const have = readStored<string[]>(KEYS.checklist(id), []);
+      const guide = readStored<number[]>(KEYS.guide(id), []);
       return [
         {
           id,
           have: have.length,
           total: s.documents.length,
           pct: readinessPercent(s.documents.length, have.length),
+          guideDone: guide.length,
+          guideTotal: s.steps.length,
         },
       ];
     });
     setChecklists(rows);
+
+    const eligibilityPrefix = "sevasetu.eligibility.";
+    const found: CheckRow[] = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (!key?.startsWith(eligibilityPrefix)) continue;
+      const service = getService(key.slice(eligibilityPrefix.length));
+      if (!service) continue;
+      const stored = readStored<{ answers?: Record<string, string>; at?: number }>(key, {});
+      const answers = stored.answers ?? {};
+      const answered = service.questions.filter((q) => answers[q.id]).length;
+      if (!answered) continue;
+      found.push({
+        id: service.id,
+        outcome: evaluateEligibility(service, answers).outcome,
+        answered,
+        total: service.questions.length,
+        at: stored.at ?? 0,
+      });
+    }
+    setChecks(found.sort((a, b) => b.at - a.at));
   }, [saved]);
 
   const list = (ids: string[]) =>
@@ -89,7 +142,69 @@ function Dashboard() {
       hi: "शुरू की सूचियां",
       en: "Checklists started",
     },
+    { icon: Sparkles, value: checks.length, hi: "पात्रता जाँचें", en: "Eligibility checks" },
   ];
+
+  // One concrete next action, so the dashboard always points somewhere useful.
+  const nextStep = (() => {
+    const row =
+      checklists.find((c) => c.pct < 100) ??
+      checklists.find((c) => c.guideDone < c.guideTotal) ??
+      checklists[0];
+    if (!row) {
+      const check = checks[0];
+      const service = check ? getService(check.id) : undefined;
+      if (!service) return null;
+      return {
+        id: service.id,
+        hash: "documents" as const,
+        label: fill(
+          t(
+            "“{service}” की दस्तावेज सूची से शुरू करें।",
+            "Start with the document checklist for “{service}”.",
+          ),
+          { service: pickBi(service.name, lang) },
+        ),
+      };
+    }
+    const s = getService(row.id);
+    if (!s) return null;
+    if (row.pct < 100)
+      return {
+        id: row.id,
+        hash: "documents" as const,
+        label: fill(
+          t(
+            "“{service}” के बाकी दस्तावेज पूरे करें ({have}/{total})",
+            "Complete the pending documents for “{service}” ({have}/{total})",
+          ),
+          { service: pickBi(s.name, lang), have: row.have, total: row.total },
+        ),
+      };
+    if (row.guideDone < row.guideTotal)
+      return {
+        id: row.id,
+        hash: "guide" as const,
+        label: fill(
+          t(
+            "“{service}” के आवेदन चरण पूरे करें ({done}/{total})",
+            "Finish the application steps for “{service}” ({done}/{total})",
+          ),
+          { service: pickBi(s.name, lang), done: row.guideDone, total: row.guideTotal },
+        ),
+      };
+    return {
+      id: row.id,
+      hash: "eligibility" as const,
+      label: fill(
+        t(
+          "सब तैयार है — “{service}” के लिए आधिकारिक माध्यम से आवेदन करें।",
+          "Everything is ready — apply for “{service}” through an official channel.",
+        ),
+        { service: pickBi(s.name, lang) },
+      ),
+    };
+  })();
 
   function resetDemo() {
     if (
@@ -110,6 +225,26 @@ function Dashboard() {
             "No login needed — your data is saved only on this device.",
           )}
         </p>
+        {nextStep && (
+          <div className="mt-5 rounded-2xl border border-primary-foreground/20 bg-primary-foreground/10 p-3">
+            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-saffron">
+              {t("आपका अगला कदम", "Your next step")}
+            </p>
+            <p className="mt-1 text-sm">{nextStep.label}</p>
+            <Link
+              to="/services/$id"
+              params={{ id: nextStep.id }}
+              hash={nextStep.hash}
+              className="mt-2 inline-flex items-center gap-1 text-sm font-bold underline"
+            >
+              {t("अभी जारी रखें", "Continue now")} <ArrowRight className="h-4 w-4" />
+            </Link>
+            <ListenButton
+              className="ml-2 border-primary-foreground/40 bg-transparent text-primary-foreground hover:bg-primary-foreground/10"
+              text={nextStep.label}
+            />
+          </div>
+        )}
         <div className="mt-4 flex flex-wrap gap-2">
           <Button asChild variant="secondary">
             <Link to="/assistant" search={{}}>
@@ -127,12 +262,12 @@ function Dashboard() {
       </div>
 
       <section aria-label={t("आपकी गतिविधि", "Your activity")}>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
           {stats.map((s) => (
             <div key={s.en} className="rounded-2xl border bg-card p-5 shadow-card">
               <s.icon className="h-5 w-5 text-secondary" />
               <p className="mt-3 text-2xl font-extrabold text-primary">{s.value}</p>
-              <p className="text-sm text-muted-foreground">{lang === "hi" ? s.hi : s.en}</p>
+              <p className="text-sm text-muted-foreground">{t(s.hi, s.en)}</p>
             </div>
           ))}
         </div>
@@ -184,6 +319,22 @@ function Dashboard() {
                     className="mt-3"
                     aria-label={t("दस्तावेज तैयारी", "Document readiness")}
                   />
+                  <div className="mt-4 border-t pt-3">
+                    <div className="flex items-center justify-between text-xs text-muted-foreground">
+                      <span>
+                        {t("आवेदन गाइड", "Application guide")}: {c.guideDone} / {c.guideTotal}{" "}
+                        {t("चरण", "steps")}
+                      </span>
+                      <span className="font-semibold text-secondary">
+                        {readinessPercent(c.guideTotal, c.guideDone)}%
+                      </span>
+                    </div>
+                    <Progress
+                      value={readinessPercent(c.guideTotal, c.guideDone)}
+                      className="mt-2"
+                      aria-label={t("आवेदन गाइड प्रगति", "Application guide progress")}
+                    />
+                  </div>
                   <Link
                     to="/services/$id"
                     params={{ id: c.id }}
@@ -201,6 +352,53 @@ function Dashboard() {
             text={t(
               "किसी सेवा की दस्तावेज सूची खोलकर दस्तावेज चिह्नित करें — प्रगति यहाँ दिखेगी।",
               "Open a service document checklist and mark documents — progress will appear here.",
+            )}
+          />
+        )}
+      </section>
+
+      <section>
+        <h2 className="mb-4 text-xl font-bold text-primary">
+          {t("आपकी पात्रता जाँचें", "Your eligibility checks")}
+        </h2>
+        {checks.length ? (
+          <div className="grid gap-4 md:grid-cols-2">
+            {checks.map((c) => {
+              const s = getService(c.id);
+              if (!s) return null;
+              const label = OUTCOME_LABEL[c.outcome];
+              return (
+                <div key={c.id} className="rounded-2xl border bg-card p-5 shadow-card">
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <h3 className="font-bold text-primary">{s.name[lang]}</h3>
+                      <p className="text-xs text-muted-foreground">
+                        {c.answered} / {c.total} {t("उत्तर", "answers")}
+                      </p>
+                    </div>
+                    <span
+                      className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${label.cls}`}
+                    >
+                      {t(label.hi, label.en)}
+                    </span>
+                  </div>
+                  <Link
+                    to="/services/$id"
+                    params={{ id: c.id }}
+                    hash="eligibility"
+                    className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-secondary hover:underline"
+                  >
+                    {t("परिणाम देखें", "View result")} <ArrowRight className="h-4 w-4" />
+                  </Link>
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <Empty
+            text={t(
+              "किसी सेवा में जाकर पात्रता जाँचें — परिणाम यहाँ सहेजा जाएगा।",
+              "Run an eligibility check on any service — the result will be saved here.",
             )}
           />
         )}

@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { ArrowRight } from "lucide-react";
 import { getCategory, getDept, type Service } from "@/data/services";
 import { usePrefs } from "@/lib/prefs";
+import { pickBi } from "@/lib/localize";
 import { ServiceIcon } from "./ServiceIcon";
 
 export function ServiceCard({ s }: { s: Service }) {
@@ -13,8 +14,8 @@ export function ServiceCard({ s }: { s: Service }) {
           <ServiceIcon name={s.icon} className="h-5 w-5" />
         </div>
         <div className="min-w-0">
-          <h3 className="font-bold leading-snug">{lang === "hi" ? s.name.hi : s.name.en}</h3>
-          <p className="text-xs text-muted-foreground">{lang === "hi" ? s.name.en : s.name.hi}</p>
+          <h3 className="font-bold leading-snug">{pickBi(s.name, lang)}</h3>
+          <p className="text-xs text-muted-foreground">{lang === "en" ? s.name.hi : s.name.en}</p>
         </div>
       </div>
       {!simple && (
@@ -37,7 +38,7 @@ export function ServiceCard({ s }: { s: Service }) {
         to="/services/$id"
         params={{ id: s.id }}
         className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-secondary hover:underline"
-        aria-label={`${t("विवरण देखें", "View details")}: ${s.name[lang]}`}
+        aria-label={`${t("विवरण देखें", "View details")}: ${pickBi(s.name, lang)}`}
       >
         {t("विवरण देखें", "View details")}{" "}
         <ArrowRight className="h-4 w-4 transition group-hover:translate-x-0.5" />

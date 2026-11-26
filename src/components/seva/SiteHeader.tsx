@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { Menu } from "lucide-react";
+import { Menu, Mic } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
@@ -49,7 +49,18 @@ export function SiteHeader() {
           ))}
         </nav>
         <div className="ml-auto flex items-center gap-1.5">
-          <LangToggle />
+          <Button asChild variant="ghost" size="icon" className="lg:hidden">
+            <Link
+              to="/assistant"
+              search={{ voice: true }}
+              aria-label={t("बोलकर पूछें", "Ask by voice")}
+            >
+              <Mic className="h-5 w-5" />
+            </Link>
+          </Button>
+          <div className="hidden sm:block">
+            <LangToggle />
+          </div>
           <A11yMenu />
           <Button asChild className="hidden sm:inline-flex">
             <Link to="/dashboard">{t("शुरू करें", "Get Started")}</Link>

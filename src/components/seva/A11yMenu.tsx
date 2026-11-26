@@ -4,6 +4,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { usePrefs } from "@/lib/prefs";
+import { LANGS } from "@/lib/localize";
 
 export function A11yPanel() {
   const p = usePrefs();
@@ -51,10 +52,29 @@ export function A11yPanel() {
           />
         </div>
       ))}
+      <div className="border-t pt-4">
+        <p className="mb-2 text-sm font-semibold">{p.t("भाषा", "Language")}</p>
+        <div className="flex flex-wrap gap-2">
+          {LANGS.map((l) => (
+            <button
+              key={l.id}
+              onClick={() => p.set({ lang: l.id })}
+              aria-pressed={p.lang === l.id}
+              className={`min-h-11 rounded-xl border px-3 text-sm font-semibold ${
+                p.lang === l.id
+                  ? "border-primary bg-primary text-primary-foreground"
+                  : "bg-card text-foreground"
+              }`}
+            >
+              {l.label}
+            </button>
+          ))}
+        </div>
+      </div>
       <p className="text-xs text-muted-foreground">
         {p.t(
-          "गढ़वाली और कुमाऊँनी भाषा भविष्य में जोड़ी जाएंगी — गुणवत्ता जांच के बाद ही।",
-          "Garhwali and Kumaoni are planned — only after quality is validated.",
+          "गढ़वाली और कुमाऊँनी में पूरा पेज अनुवादित है — मेनू, सेवा विवरण, दस्तावेज, कदम और सवाल-जवाब। स्थानीय भाषी से जांच जारी है।",
+          "In Garhwali and Kumaoni the whole page is translated — menus, service details, documents, steps and FAQ answers. Native-speaker review is in progress.",
         )}
       </p>
     </div>
@@ -82,21 +102,23 @@ export function A11yMenu() {
 }
 
 export function LangToggle() {
-  const { lang, set } = usePrefs();
+  const { lang, set, t } = usePrefs();
   return (
     <div
       role="group"
-      aria-label="Language / भाषा"
+      aria-label={t("भाषा चुनें", "Choose language")}
       className="inline-flex rounded-full border bg-card p-0.5 text-sm"
     >
-      {(["hi", "en"] as const).map((l) => (
+      {LANGS.map((l) => (
         <button
-          key={l}
-          onClick={() => set({ lang: l })}
-          aria-pressed={lang === l}
-          className={`rounded-full px-3 py-1 font-medium transition-colors ${lang === l ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}
+          key={l.id}
+          onClick={() => set({ lang: l.id })}
+          aria-pressed={lang === l.id}
+          aria-label={l.english}
+          title={`${l.label} (${l.english})`}
+          className={`min-h-9 rounded-full px-2.5 py-1 font-semibold transition-colors ${lang === l.id ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}
         >
-          {l === "hi" ? "हिं" : "EN"}
+          {l.short}
         </button>
       ))}
     </div>

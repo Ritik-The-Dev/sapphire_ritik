@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { speechLangFor, translateExtra } from "./localize";
 
-export type Lang = "hi" | "en";
+export type Lang = "hi" | "en" | "gdw" | "kum";
 type Prefs = { lang: Lang; largeText: boolean; highContrast: boolean; simple: boolean };
 type Ctx = Prefs & {
   set: (p: Partial<Prefs>) => void;
@@ -22,7 +23,8 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
   }, []);
   useEffect(() => {
     const el = document.documentElement;
-    el.lang = prefs.lang;
+    el.lang = speechLangFor(prefs.lang);
+    el.dataset["lang"] = prefs.lang;
     el.classList.toggle("large-text", prefs.largeText);
     el.classList.toggle("hc", prefs.highContrast);
   }, [prefs]);
@@ -36,7 +38,11 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
       }
       return next;
     });
-  const t = (hi: string, en: string) => (prefs.lang === "hi" ? hi : en);
+  const t = (hi: string, en: string) => {
+    if (prefs.lang === "hi") return hi;
+    if (prefs.lang === "en") return en;
+    return translateExtra(hi, prefs.lang);
+  };
   return <PrefsContext.Provider value={{ ...prefs, set, t }}>{children}</PrefsContext.Provider>;
 }
 

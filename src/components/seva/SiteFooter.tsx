@@ -14,7 +14,7 @@ export function SiteFooter() {
           </div>
           <p className="mt-3 max-w-md text-sm opacity-80">
             {t(
-              "सरकारी सेवाएं, अब आपकी भाषा में। SevaSetu अपुणि सरकार और CM हेल्पलाइन जैसे आधिकारिक प्लेटफॉर्म का पूरक है — उनका विकल्प नहीं।",
+              "सरकारी सेवाएं, अब आपकी भाषा में। SevaSetu अपनी सरकार और CM हेल्पलाइन जैसे आधिकारिक प्लेटफॉर्म का पूरक है — उनका विकल्प नहीं।",
               "Government services, made simple. SevaSetu complements official platforms such as Apuni Sarkar and CM Helpline — it does not replace them.",
             )}
           </p>
@@ -25,7 +25,7 @@ export function SiteFooter() {
             )}
           </p>
           <p className="mt-4 inline-flex rounded-full border border-primary-foreground/25 px-3 py-1 text-xs opacity-80">
-            {t("डेमो मोड · नमूना सेवा डेटा", "Demo mode · sample service data")}
+            {t("प्रोटोटाइप · नमूना सेवा डेटा", "Prototype · sample service data")}
           </p>
         </div>
         <div>
@@ -77,8 +77,8 @@ export function SiteFooter() {
       <div className="border-t border-primary-foreground/15">
         <p className="mx-auto max-w-7xl px-4 py-4 text-xs opacity-65">
           {t(
-            "सहायक नियम-आधारित डेमो है। शुल्क, समय और आधिकारिक लिंक केवल सत्यापित होने पर दिखाए जाते हैं। अंतिम जानकारी संबंधित विभाग से पुष्टि करें।",
-            "The assistant is a rule-based demo. Fees, timelines and official links are shown only when verified. Confirm final details with the relevant department.",
+            "सहायक Google Gemini AI और ऑफ़लाइन नियम-इंजन का उपयोग करता है; यह किसी सरकारी सिस्टम से नहीं जुड़ा है। शुल्क, समय और आधिकारिक लिंक केवल सत्यापित होने पर दिखाए जाते हैं। अंतिम जानकारी संबंधित विभाग से पुष्टि करें।",
+            "The assistant uses Google Gemini AI with an offline rules engine fallback, and is not connected to government systems. Fees, timelines and official links are shown only when verified. Confirm final details with the relevant department.",
           )}
         </p>
       </div>

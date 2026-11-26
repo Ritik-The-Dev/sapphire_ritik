@@ -7,9 +7,12 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { getDept, getService, type Service } from "@/data/services";
 import { evaluateEligibility, readinessPercent } from "@/lib/eligibility";
 import { usePrefs } from "@/lib/prefs";
-import { KEYS, pushRecent, useStored } from "@/lib/storage";
+import { fill, pickBi } from "@/lib/localize";
+import { KEYS, pushRecent, readStored, useStored, writeStored } from "@/lib/storage";
 import { VerificationBadge } from "@/components/seva/DemoBadge";
 import { ServiceIcon } from "@/components/seva/ServiceIcon";
+import { ListenButton } from "@/components/seva/ListenButton";
+import { docIcon } from "@/lib/doc-icon";
 
 type TabId = "overview" | "eligibility" | "documents" | "guide";
 const TABS: TabId[] = ["overview", "eligibility", "documents", "guide"];
@@ -79,7 +82,7 @@ function Detail() {
         <div className="flex-1">
           <h1 className="text-3xl font-extrabold text-primary">{s.name[lang]}</h1>
           <p className="text-muted-foreground">
-            {lang === "hi" ? s.name.en : s.name.hi} · {getDept(s.department)?.name[lang]}
+            {pickBi(s.name, lang === "en" ? "hi" : "en")} · {getDept(s.department)?.name[lang]}
           </p>
           <div className="mt-2">
             <VerificationBadge status={s.verificationStatus} />
@@ -104,6 +107,10 @@ function Detail() {
         <Button variant="outline" onClick={() => changeTab("guide")}>
           {t("आवेदन गाइड", "Application guide")}
         </Button>
+        <ListenButton
+          text={`${s.name[lang] ?? s.name.hi}. ${s.description[lang] ?? s.description.hi}`}
+          label={t("यह सेवा सुनो", "Listen to this service")}
+        />
       </div>
 
       <Tabs value={tab} onValueChange={changeTab} className="mt-6">
@@ -270,16 +277,51 @@ function Overview({ s }: { s: Service }) {
 
 function Eligibility({ s, onDocs }: { s: Service; onDocs: () => void }) {
   const { lang, t } = usePrefs();
-  const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [answers, setAnswers] = useState<Record<string, string> | null>(null);
   const [i, setI] = useState(0);
-  const done = i >= s.questions.length;
+
+  // Resume a saved check on this device instead of starting from scratch.
+  useEffect(() => {
+    const stored = readStored<{ answers?: Record<string, string> }>(KEYS.eligibility(s.id), {});
+    const saved = stored?.answers && typeof stored.answers === "object" ? stored.answers : {};
+    setAnswers(saved);
+    const firstUnanswered = s.questions.findIndex((q) => !saved[q.id]);
+    setI(firstUnanswered === -1 ? s.questions.length : firstUnanswered);
+  }, [s.id, s.questions]);
+
+  if (!answers) {
+    return (
+      <Box title={t("पात्रता जाँच", "Eligibility check")}>
+        <p className="text-sm text-muted-foreground">{t("लोड हो रहा है…", "Loading…")}</p>
+      </Box>
+    );
+  }
+
+  const answered = s.questions.filter((q) => answers[q.id]).length;
+  const done = answered >= s.questions.length;
   const q = s.questions[i];
+  const saveAnswers = (next: Record<string, string>) => {
+    setAnswers(next);
+    writeStored(KEYS.eligibility(s.id), { answers: next, at: Date.now() });
+  };
 
   if (!done && q) {
     return (
       <Box title={`${t("प्रश्न", "Question")} ${i + 1} / ${s.questions.length}`}>
         <Progress value={(i / s.questions.length) * 100} className="mb-4" />
+        {answered > 0 && (
+          <p className="mb-2 text-xs font-semibold text-secondary">
+            {fill(
+              t(
+                "{count} उत्तर इस डिवाइस पर सहेजे गए हैं — आप यहीं से जारी रख सकते हैं।",
+                "{count} answers saved on this device — you can continue from here.",
+              ),
+              { count: answered },
+            )}
+          </p>
+        )}
         <p className="text-lg font-semibold">{q.text[lang]}</p>
+        <ListenButton className="mt-2" text={q.text[lang] ?? q.text.hi} />
         {q.help && <p className="mt-1 text-sm text-muted-foreground">{q.help[lang]}</p>}
         <div className="mt-4 flex flex-wrap gap-2">
           {q.options.map((o) => (
@@ -294,7 +336,7 @@ function Eligibility({ s, onDocs }: { s: Service; onDocs: () => void }) {
                     : "default"
               }
               onClick={() => {
-                setAnswers({ ...answers, [q.id]: o.value });
+                saveAnswers({ ...answers, [q.id]: o.value });
                 setI(i + 1);
               }}
             >
@@ -380,7 +422,7 @@ function Eligibility({ s, onDocs }: { s: Service; onDocs: () => void }) {
         <h3 className="font-semibold">{title}</h3>
         <ul className="list-disc pl-5 text-sm">
           {items.map((x, k) => (
-            <li key={k}>{x[lang]}</li>
+            <li key={k}>{pickBi(x, lang)}</li>
           ))}
         </ul>
       </div>
@@ -403,7 +445,7 @@ function Eligibility({ s, onDocs }: { s: Service; onDocs: () => void }) {
         </h3>
         <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm">
           {nextSteps.map((x, k) => (
-            <li key={k}>{x[lang]}</li>
+            <li key={k}>{pickBi(x, lang)}</li>
           ))}
         </ol>
       </div>
@@ -418,7 +460,7 @@ function Eligibility({ s, onDocs }: { s: Service; onDocs: () => void }) {
         <Button
           variant="outline"
           onClick={() => {
-            setAnswers({});
+            saveAnswers({});
             setI(0);
           }}
         >
@@ -442,9 +484,11 @@ function Checklist({ s, onGuide }: { s: Service; onGuide: () => void }) {
   return (
     <Box title={t("दस्तावेज तैयारी", "Document readiness")}>
       <p className="font-semibold" aria-live="polite">
-        {t(
-          `आपकी दस्तावेज तैयारी ${pct}% पूरी हो गई है।`,
-          `Your document readiness is ${pct}% complete.`,
+        {fill(
+          t("आपकी दस्तावेज तैयारी {pct}% पूरी हो गई है।", "Your document readiness is {pct}% complete."),
+          {
+            pct,
+          },
         )}
       </p>
       <Progress
@@ -458,6 +502,18 @@ function Checklist({ s, onGuide }: { s: Service; onGuide: () => void }) {
           "Checklist progress only — not eligibility or approval. Sample list — confirm officially.",
         )}
       </p>
+      <ListenButton
+        className="mt-3"
+        label={t("सूची सुनो", "Listen to the list")}
+        text={`${s.name[lang] ?? s.name.hi}. ${s.documents
+          .map(
+            (d) =>
+              `${d.name[lang] ?? d.name.hi} — ${
+                have.includes(d.id) ? t("उपलब्ध", "available") : t("अभी नहीं", "missing")
+              }`,
+          )
+          .join(". ")}`}
+      />
       <ul className="mt-4 space-y-2">
         {s.documents.map((d) => {
           const on = have.includes(d.id);
@@ -473,7 +529,9 @@ function Checklist({ s, onGuide }: { s: Service; onGuide: () => void }) {
                   onChange={() => setHave(on ? have.filter((x) => x !== d.id) : [...have, d.id])}
                 />
                 <span>
-                  <span className="font-semibold">{d.name[lang]}</span>{" "}
+                  <span className="font-semibold">
+                    <span aria-hidden="true">{docIcon(d.id)}</span> {d.name[lang]}
+                  </span>{" "}
                   {d.mandatory && (
                     <span className="text-xs text-destructive">*{t("आवश्यक", "required")}</span>
                   )}
@@ -528,12 +586,26 @@ function Guide({ s }: { s: Service }) {
     <Box title={t("चरण-दर-चरण आवेदन गाइड", "Step-by-step application guide")}>
       <div className="mb-4 rounded-xl bg-navy-soft p-3">
         <p className="text-sm font-semibold text-primary">
-          {t(
-            `${done.length} / ${s.steps.length} चरण पूरे — ${pct}%`,
-            `${done.length} / ${s.steps.length} steps complete — ${pct}%`,
-          )}
+          {fill(t("{done} / {total} चरण पूरे — {pct}%", "{done} / {total} steps complete — {pct}%"), {
+            done: done.length,
+            total: s.steps.length,
+            pct,
+          })}
         </p>
         <Progress value={pct} className="mt-2" aria-label={t("गाइड प्रगति", "Guide progress")} />
+        <ListenButton
+          className="mt-3"
+          label={t("सारे चरण सुनो", "Listen to all steps")}
+          text={`${s.name[lang] ?? s.name.hi}. ${s.steps
+            .map(
+              (st, i) =>
+                `${i + 1}. ${st.title[lang] ?? st.title.hi}. ${fill(
+                  st.description[lang] ?? st.description.hi,
+                  { service: s.name[lang] ?? s.name.hi },
+                )}`,
+            )
+            .join(" ")}`}
+        />
       </div>
       <ol className="space-y-3">
         {s.steps.map((st, i) => {
@@ -557,7 +629,11 @@ function Guide({ s }: { s: Service }) {
               </button>
               <div className="min-w-0">
                 <h3 className="font-semibold">{st.title[lang]}</h3>
-                <p className="text-sm text-muted-foreground">{st.description[lang]}</p>
+                <p className="text-sm text-muted-foreground">
+                  {fill(st.description[lang] ?? st.description.hi, {
+                    service: s.name[lang] ?? s.name.hi,
+                  })}
+                </p>
                 {i === 3 && s.officialSourceUrl && (
                   <a
                     href={s.officialSourceUrl}
